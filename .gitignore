@@ -1,0 +1,7 @@
+# служебные файлы редактора / Claude
+.claude/
+
+# системный мусор
+Thumbs.db
+desktop.ini
+.DS_Store
