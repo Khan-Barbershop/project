@@ -9,7 +9,7 @@ window.KHAN_CONFIG = {
   // Адрес приёма заявок (Google Apps Script → «Веб-приложение», ссылка оканчивается на /exec).
   // Пока пусто — заявка, как раньше, открывается в WhatsApp.
   // Как получить ссылку — см. ИНСТРУКЦИЯ-ЗАЯВКИ.md
-  bookingEndpoint: "",
+  bookingEndpoint: "https://script.google.com/macros/s/AKfycbwMTZ0e82cSOXGbqCQP01-tH_EJ7k1FSb_koEOkpXQ1hlei8AEqp_cEVtCDnqMMsjxC/exec",
 
   // Телефон для отображения на сайте
   phoneDisplay: "+7 (705) 222-81-54",
