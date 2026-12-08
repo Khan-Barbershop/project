@@ -226,11 +226,15 @@
     const input = e.target;
     const raw = input.value.trim();
     let d = raw.replace(/\D/g, "");
-    if (raw.startsWith("+7") || (d.length === 11 && /^[78]/.test(d)) || (d.length === 1 && /^[78]/.test(d))) d = d.slice(1);
+    // «+7» в начале — это код страны, его отбрасываем.
+    // Без «+7» первая цифра считается частью номера (708…, 777…),
+    // и только полный номер из 11 цифр на 7/8 (вставка 8701…) теряет код страны.
+    if (raw.startsWith("+7")) d = d.slice(1);
+    else if (d.length === 11 && /^[78]/.test(d)) d = d.slice(1);
     d = d.slice(0, 10);
     let out = "+7";
     if (d.length) out += " (" + d.slice(0, 3);
-    if (d.length >= 3) out += ")";
+    if (d.length > 3) out += ")";
     if (d.length > 3) out += " " + d.slice(3, 6);
     if (d.length > 6) out += "-" + d.slice(6, 8);
     if (d.length > 8) out += "-" + d.slice(8, 10);
