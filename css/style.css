@@ -381,6 +381,15 @@ p { margin: 0; }
 .bk__nav .btn { min-width: 150px; }
 .bk__nav #bkBack[hidden] + #bkNext, .bk__nav #bkBack[hidden] ~ #bkSubmit { margin-left: auto; }
 .btn--wa .ico { width: 22px; height: 22px; }
+.btn.is-loading { opacity: .75; pointer-events: none; }
+.btn.is-loading .ico { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.bk__wa { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--blue-3); font-weight: 600; font-size: 14px; }
+.bk__wa:hover { color: #fff; }
+.bk__wa .ico { width: 18px; height: 18px; }
+.slot.is-busy { opacity: .35; text-decoration: line-through; cursor: not-allowed; }
+.slot.is-busy:hover { border-color: var(--line); color: inherit; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 .bk__sumtitle { font: 700 17px/1.2 var(--head); text-transform: uppercase; letter-spacing: .04em; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .sum { list-style: none; margin: 0; padding: 0; }

@@ -210,6 +210,11 @@
                 <label for="fComment" data-i18n="booking.comment">Комментарий</label>
                 <input id="fComment" name="comment" type="text" maxlength="120" data-i18n-placeholder="booking.commentPh">
               </div>
+              <!-- ловушка для спам-ботов: люди это поле не видят -->
+              <div class="hp" aria-hidden="true">
+                <label for="fWebsite">Website</label>
+                <input id="fWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
+              </div>
             </div>
 
             <p class="bk__error" id="bkError" role="alert"></p>
@@ -218,9 +223,12 @@
               <button type="button" class="btn btn--ghost" id="bkBack" data-i18n="booking.back">Назад</button>
               <button type="button" class="btn btn--glow" id="bkNext" data-i18n="booking.next">Далее</button>
               <button type="submit" class="btn btn--glow btn--wa" id="bkSubmit" hidden>
-                <svg class="ico"><use href="#i-whatsapp"/></svg><span data-i18n="booking.submit">Записаться через WhatsApp</span>
+                <svg class="ico"><use href="#i-whatsapp"/></svg><span data-submit-label>Записаться</span>
               </button>
             </div>
+            <a class="bk__wa" id="bkWaFallback" href="#" target="_blank" rel="noopener" hidden>
+              <svg class="ico"><use href="#i-whatsapp"/></svg><span data-i18n="booking.waFallback">Отправить заявку в WhatsApp</span>
+            </a>
           </form>
         </div>
 
@@ -237,7 +245,7 @@
             <b id="sumTotal">0 ₸</b>
           </div>
           <p class="sum__dur"><span data-i18n="booking.duration">Длительность</span>: <span id="sumDur">0</span></p>
-          <p class="bk__success" id="bkSuccess" data-i18n="booking.success" hidden></p>
+          <p class="bk__success" id="bkSuccess" role="status" hidden></p>
         </aside>
       </div>
     </div>

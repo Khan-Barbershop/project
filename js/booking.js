@@ -1,19 +1,27 @@
 /* ===================================================================
-   Онлайн-запись: услуга → дата → время → контакты → WhatsApp
+   Онлайн-запись: услуга → дата → время → контакты → заявка
+   Заявка уходит в Google Таблицу + письмо на Gmail (Apps Script),
+   а если адрес приёма не настроен — открывается WhatsApp, как раньше.
    =================================================================== */
 (function () {
   const C = window.KHAN_CONFIG;
   const t = key => window.i18n.t(key);
   const $ = id => document.getElementById(id);
+  const ENDPOINT = (C.bookingEndpoint || "").trim();
 
   const ICONS = { scissors: "i-scissors", kid: "i-kid", beard: "i-beard", comb: "i-comb" };
-  const state = { services: new Set(), date: null, time: null, step: 1 };
+  const state = {
+    services: new Set(), date: null, time: null, step: 1,
+    busy: null,        // { capacity, bookings: { "ГГГГ-ММ-ДД": [[start, end], ...] } }
+    busyLoadedAt: 0,
+    sending: false
+  };
 
   const pad = n => String(n).padStart(2, "0");
   const fmtPrice = n => n.toLocaleString("ru-RU").replace(/ /g, " ") + " ₸";
-  const svcById = id => C.services.find(s => s.id === id);
   const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const parseKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+  const asStr = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 
   function selected() { return C.services.filter(s => state.services.has(s.id)); }
   function totalPrice() { return selected().reduce((a, s) => a + s.price, 0); }
@@ -22,6 +30,34 @@
     const h = Math.floor(min / 60), m = min % 60, u = t("services.min");
     const hu = window.i18n.lang === "en" ? "h" : (window.i18n.lang === "kz" ? "сағ" : "ч");
     return h ? `${h} ${hu}${m ? " " + m + " " + u : ""}` : `${m} ${u}`;
+  }
+
+  /* ---------- Занятое время из Google Таблицы ---------- */
+  async function loadBusy(force) {
+    if (!ENDPOINT) return;
+    if (!force && Date.now() - state.busyLoadedAt < 60000) return;
+    const today = new Date();
+    const last = new Date(); last.setDate(today.getDate() + C.daysAhead);
+    try {
+      const url = `${ENDPOINT}?action=busy&from=${dateKey(today)}&to=${dateKey(last)}`;
+      const res = await fetch(url, { cache: "no-store" });
+      const data = await res.json();
+      if (data && data.ok) {
+        state.busy = { capacity: data.capacity || 1, bookings: data.bookings || {} };
+        state.busyLoadedAt = Date.now();
+        renderDates(); renderTimes(); renderSummary();
+      }
+    } catch (e) {
+      // нет связи — показываем все слоты, сервер всё равно проверит занятость при отправке
+      console.warn("Не удалось загрузить занятое время", e);
+    }
+  }
+
+  function isBusy(key, start, dur) {
+    if (!state.busy) return false;
+    const list = state.busy.bookings[key] || [];
+    const end = start + dur;
+    return list.filter(b => b[0] < end && start < b[1]).length >= state.busy.capacity;
   }
 
   /* ---------- Секция «Услуги» ---------- */
@@ -51,15 +87,17 @@
   }
 
   /* ---------- Слоты времени ---------- */
+  // [{ m: минуты от полуночи, busy: true/false }]
   function slotsFor(day) {
     const dur = Math.max(totalDuration(), C.slotStepMinutes);
+    const key = dateKey(day);
     const now = new Date();
-    const isToday = dateKey(day) === dateKey(now);
+    const isToday = key === dateKey(now);
     const minNow = now.getHours() * 60 + now.getMinutes() + 30; // запись минимум за 30 минут
     const out = [];
     for (let m = C.workHours.open * 60; m + dur <= C.workHours.close * 60; m += C.slotStepMinutes) {
       if (isToday && m < minNow) continue;
-      out.push(m);
+      out.push({ m, busy: isBusy(key, m, dur) });
     }
     return out;
   }
@@ -74,7 +112,7 @@
     for (let i = 0; i < C.daysAhead; i++) {
       const d = new Date(today); d.setDate(today.getDate() + i);
       const key = dateKey(d);
-      const empty = slotsFor(d).length === 0;
+      const empty = !slotsFor(d).some(s => !s.busy);
       if (empty && state.date === key) { state.date = null; state.time = null; }
       const tag = i === 0 ? t("booking.today") : i === 1 ? t("booking.tomorrow") : "";
       html += `<button type="button" class="date ${state.date === key ? "is-selected" : ""}" data-date="${key}" ${empty ? "disabled" : ""}>
@@ -92,27 +130,29 @@
     const box = $("pickTimes");
     if (!state.date) { box.innerHTML = `<p class="times__empty">${t("booking.errDate")}</p>`; return; }
     const slots = slotsFor(parseKey(state.date));
-    const asStr = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
-    if (state.time && !slots.map(asStr).includes(state.time)) state.time = null;
-    if (!slots.length) { box.innerHTML = `<p class="times__empty">${t("booking.noSlots")}</p>`; return; }
+    const free = slots.filter(s => !s.busy).map(s => asStr(s.m));
+    if (state.time && !free.includes(state.time)) state.time = null;
+    if (!free.length) { box.innerHTML = `<p class="times__empty">${t("booking.noSlots")}</p>`; return; }
     const groups = [
-      ["booking.morning", slots.filter(m => m < 12 * 60)],
-      ["booking.day", slots.filter(m => m >= 12 * 60 && m < 17 * 60)],
-      ["booking.evening", slots.filter(m => m >= 17 * 60)]
+      ["booking.morning", slots.filter(s => s.m < 12 * 60)],
+      ["booking.day", slots.filter(s => s.m >= 12 * 60 && s.m < 17 * 60)],
+      ["booking.evening", slots.filter(s => s.m >= 17 * 60)]
     ].filter(g => g[1].length);
     box.innerHTML = groups.map(([label, list]) => `
       <div class="times__group">
         <p class="times__label">${t(label)}</p>
-        <div class="times__grid">${list.map(m => {
-          const s = asStr(m);
-          return `<button type="button" class="slot ${state.time === s ? "is-selected" : ""}" data-time="${s}">${s}</button>`;
+        <div class="times__grid">${list.map(s => {
+          const str = asStr(s.m);
+          return s.busy
+            ? `<button type="button" class="slot is-busy" disabled title="${t("booking.busySlot")}">${str}</button>`
+            : `<button type="button" class="slot ${state.time === str ? "is-selected" : ""}" data-time="${str}">${str}</button>`;
         }).join("")}</div>
       </div>`).join("");
   }
 
   /* ---------- Итог ---------- */
-  function fmtDateLong(key) {
-    return new Intl.DateTimeFormat(window.i18n.locale, { weekday: "long", day: "numeric", month: "long" }).format(parseKey(key));
+  function fmtDateLong(key, locale) {
+    return new Intl.DateTimeFormat(locale || window.i18n.locale, { weekday: "long", day: "numeric", month: "long" }).format(parseKey(key));
   }
   function renderSummary() {
     const sel = selected();
@@ -138,7 +178,11 @@
     return null;
   }
 
-  function showError(key) { $("bkError").textContent = key ? t(key) : ""; $("bkError").dataset.key = key || ""; }
+  function showError(key) {
+    $("bkError").textContent = key ? t(key) : "";
+    $("bkError").dataset.key = key || "";
+    $("bkWaFallback").hidden = key !== "booking.errNetwork";
+  }
 
   function goTo(step) {
     // нельзя перескочить вперёд, пока не заполнены предыдущие шаги
@@ -148,6 +192,7 @@
     }
     state.step = step;
     showError("");
+    if (step === 2 || step === 3) loadBusy(false);
     if (step === 3) renderTimes();
     updateSteps();
   }
@@ -162,6 +207,12 @@
     $("bkBack").hidden = state.step === 1;
     $("bkNext").hidden = state.step === 4;
     $("bkSubmit").hidden = state.step !== 4;
+  }
+
+  // любое изменение после успешной отправки — начинаем новую заявку
+  function resetSuccess() {
+    $("bkSuccess").hidden = true;
+    $("bkSubmit").disabled = false;
   }
 
   /* ---------- Телефон: маска +7 (___) ___-__-__ ---------- */
@@ -187,11 +238,8 @@
     input.classList.remove("is-invalid");
   }
 
-  /* ---------- Отправка в WhatsApp ---------- */
-  function submit(e) {
-    e.preventDefault();
-    const err = validate(4);
-    if (err) { state.step = err.step; showError(err.msg); updateSteps(); if (err.focus) err.focus.focus(); return; }
+  /* ---------- WhatsApp (запасной вариант) ---------- */
+  function whatsappUrl() {
     const lines = [
       t("wa.hello"),
       "",
@@ -204,9 +252,81 @@
     ];
     const comment = $("fComment").value.trim();
     if (comment) lines.push(`💬 ${t("wa.comment")}: ${comment}`);
-    const url = `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
-    window.open(url, "_blank", "noopener");
-    $("bkSuccess").hidden = false;
+    return `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
+  }
+
+  /* ---------- Отправка заявки ---------- */
+  async function submit(e) {
+    e.preventDefault();
+    if (state.sending) return;
+    const err = validate(4);
+    if (err) { state.step = err.step; showError(err.msg); updateSteps(); if (err.focus) err.focus.focus(); return; }
+
+    if (!ENDPOINT) {
+      window.open(whatsappUrl(), "_blank", "noopener");
+      $("bkSuccess").textContent = t("booking.success");
+      $("bkSuccess").hidden = false;
+      return;
+    }
+
+    const ru = window.I18N.ru;
+    const payload = {
+      date: state.date,
+      time: state.time,
+      duration: totalDuration(),
+      total: totalPrice(),
+      services: selected().map(s => ru[`services.${s.id}.name`]).join(", "), // владельцу — по-русски
+      name: $("fName").value.trim(),
+      phone: $("fPhone").value.trim(),
+      comment: $("fComment").value.trim(),
+      lang: window.i18n.lang,
+      website: $("fWebsite").value // ловушка для ботов
+    };
+
+    setSending(true);
+    showError("");
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" }, // без preflight-запроса
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.ok) {
+        $("bkSuccess").textContent = t("booking.successSaved");
+        $("bkSuccess").hidden = false;
+        $("bkSubmit").disabled = true;
+        loadBusy(true);
+      } else if (data.error === "busy") {
+        state.time = null;
+        await loadBusy(true);
+        state.step = 3;
+        renderTimes(); renderSummary(); updateSteps();
+        showError("booking.errBusy");
+      } else {
+        showError("booking.errNetwork");
+      }
+    } catch (ex) {
+      console.error(ex);
+      showError("booking.errNetwork");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function setSending(on) {
+    state.sending = on;
+    const btn = $("bkSubmit");
+    btn.classList.toggle("is-loading", on);
+    btn.querySelector("[data-submit-label]").textContent = t(on ? "booking.sending" : submitLabelKey());
+    $("bkBack").disabled = on;
+  }
+
+  const submitLabelKey = () => ENDPOINT ? "booking.submitSend" : "booking.submit";
+  function renderSubmitButton() {
+    const btn = $("bkSubmit");
+    btn.querySelector("use").setAttribute("href", ENDPOINT ? "#i-check" : "#i-whatsapp");
+    btn.querySelector("[data-submit-label]").textContent = t(state.sending ? "booking.sending" : submitLabelKey());
   }
 
   /* ---------- Обработчики ---------- */
@@ -215,10 +335,12 @@
       const btn = e.target.closest("[data-choose]");
       if (!btn) return;
       state.services.add(btn.dataset.choose);
+      resetSuccess();
       renderAll();
       state.step = 2;
       showError("");
       updateSteps();
+      loadBusy(false);
       document.getElementById("booking").scrollIntoView({ behavior: "smooth" });
     });
 
@@ -227,6 +349,7 @@
       if (!opt) return;
       const id = opt.dataset.svc;
       state.services.has(id) ? state.services.delete(id) : state.services.add(id);
+      resetSuccess();
       showError("");
       renderAll();
     });
@@ -235,6 +358,7 @@
       const b = e.target.closest("[data-date]");
       if (!b) return;
       state.date = b.dataset.date;
+      resetSuccess();
       showError("");
       renderDates(); renderTimes(); renderSummary();
       goTo(3);
@@ -244,6 +368,7 @@
       const b = e.target.closest("[data-time]");
       if (!b) return;
       state.time = b.dataset.time;
+      resetSuccess();
       showError("");
       renderTimes(); renderSummary();
       goTo(4);
@@ -259,12 +384,15 @@
     $("fPhone").addEventListener("focus", e => { if (!e.target.value) e.target.value = "+7 ("; });
     $("fPhone").addEventListener("blur", e => { if (phoneDigits(e.target.value).length === 0) e.target.value = ""; });
     $("fName").addEventListener("input", e => e.target.classList.remove("is-invalid"));
+    $("bkWaFallback").addEventListener("click", e => { e.currentTarget.href = whatsappUrl(); });
     $("bookingForm").addEventListener("submit", submit);
 
     document.addEventListener("langchange", () => {
       renderAll();
+      renderSubmitButton();
       const key = $("bkError").dataset.key;
       if (key) showError(key);
+      if (!$("bkSuccess").hidden) $("bkSuccess").textContent = t(ENDPOINT ? "booking.successSaved" : "booking.success");
     });
   }
 
@@ -276,5 +404,7 @@
     renderSummary();
   }
 
-  window.KhanBooking = { init() { bind(); renderAll(); updateSteps(); } };
+  window.KhanBooking = {
+    init() { bind(); renderAll(); renderSubmitButton(); updateSteps(); loadBusy(true); }
+  };
 })();
