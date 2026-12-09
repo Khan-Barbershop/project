@@ -13,6 +13,7 @@ window.I18N = {
     "nav.booking": "Запись",
     "nav.contacts": "Контакты",
     "nav.menu": "Меню",
+    "nav.theme": "Сменить тему",
 
     "hero.title": "Барбершоп<br>для настоящих<br><span class=\"accent\">мужчин</span>",
     "hero.text": "Стрижки, борода и укладка от мастеров, которые знают своё дело. Запишитесь онлайн за минуту.",
@@ -134,6 +135,7 @@ window.I18N = {
     "nav.booking": "Жазылу",
     "nav.contacts": "Байланыс",
     "nav.menu": "Мәзір",
+    "nav.theme": "Тақырыпты ауыстыру",
 
     "hero.title": "Нағыз ерлерге<br>арналған<br><span class=\"accent\">барбершоп</span>",
     "hero.text": "Ісін білетін шеберлерден шаш қию, сақал және сәндеу. Бір минутта онлайн жазылыңыз.",
@@ -255,6 +257,7 @@ window.I18N = {
     "nav.booking": "Booking",
     "nav.contacts": "Contacts",
     "nav.menu": "Menu",
+    "nav.theme": "Switch theme",
 
     "hero.title": "Barbershop<br>for serious<br><span class=\"accent\">men</span>",
     "hero.text": "Haircuts, beard and styling by masters who know their craft. Book online in a minute.",
@@ -387,6 +390,7 @@ window.LOCALES = { ru: "ru-RU", kz: "kk-KZ", en: "en-GB" };
     document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
     document.querySelectorAll("[data-i18n-placeholder]").forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+    document.querySelectorAll("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
     document.querySelectorAll("[data-addr]").forEach(el => { el.textContent = window.KHAN_CONFIG.address[current]; });
     document.querySelectorAll(".lang__btn").forEach(btn => {
       btn.classList.toggle("is-active", btn.dataset.lang === current);

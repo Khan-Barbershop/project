@@ -60,6 +60,20 @@
     btn.addEventListener("click", () => window.i18n.setLang(btn.dataset.lang))
   );
 
+  /* ---------- Тема: светлая / тёмная ---------- */
+  const root = document.documentElement;
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const currentTheme = () => root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  const applyTheme = (theme, save) => {
+    root.setAttribute("data-theme", theme);
+    if (themeMeta) themeMeta.content = theme === "dark" ? "#0e1713" : "#1e4a37";
+    const btn = $("themeToggle");
+    if (btn) btn.setAttribute("aria-pressed", String(theme === "dark"));
+    if (save) { try { localStorage.setItem("khan-theme", theme); } catch (e) {} }
+  };
+  applyTheme(currentTheme(), false);
+  $("themeToggle").addEventListener("click", () => applyTheme(currentTheme() === "dark" ? "light" : "dark", true));
+
   /* ---------- Шапка и мобильное меню ---------- */
   const header = $("header"), burger = $("burger"), nav = $("nav");
   const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 30);
