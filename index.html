@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Khan Barbershop — барбершоп в Алматы</title>
   <meta name="description" content="Khan Barbershop — мужские и детские стрижки, стрижка бороды и укладка в Алматы, мкр. Нуркент. Онлайн-запись.">
-  <meta name="theme-color" content="#05060a">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2305060a'/%3E%3Ctext x='16' y='23' font-family='Arial Black,Arial' font-weight='900' font-size='19' text-anchor='middle' fill='%233d6bff'%3EK%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" content="#1e4a37">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15.5' fill='%231e4a37'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23d8b56c' stroke-width='1.2'/%3E%3Ctext x='16' y='22.5' font-family='Georgia,serif' font-weight='700' font-size='18' text-anchor='middle' fill='%23f6f0e1'%3EK%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700&family=Unbounded:wght@600;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600;1,700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=kz1">
 </head>
 <body>
 
@@ -39,6 +39,10 @@
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z"/></symbol>
     <symbol id="i-quote" viewBox="0 0 24 24"><path d="M10 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/></symbol>
     <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></symbol>
+    <!-- казахские орнаменты -->
+    <symbol id="o-horns" viewBox="0 0 120 80"><path d="M60 78V42C60 22 44 10 28 16S14 44 30 44s16-14 2-14"/><path d="M60 42C60 22 76 10 92 16s14 28-2 28-16-14-2-14"/><path d="M60 78c-8-10-20-12-30-6M60 78c8-10 20-12 30-6"/><path d="M60 2l6 8-6 8-6-8z"/></symbol>
+    <symbol id="o-shanyrak" viewBox="0 0 200 200"><circle cx="100" cy="100" r="94" stroke-dasharray="1 7" stroke-width="5"/><circle cx="100" cy="100" r="82"/><circle cx="100" cy="100" r="74"/><path d="M68 33c-12 44-12 90 0 134M100 26v148M132 33c12 44 12 90 0 134M33 68c44-12 90-12 134 0M26 100h148M33 132c44 12 90 12 134 0"/><circle cx="100" cy="100" r="10"/></symbol>
+    <symbol id="o-corner" viewBox="0 0 100 100"><path d="M3 97V3h94"/><path d="M12 97V12h85" stroke-width="1"/><path d="M12 12c18 0 28 10 28 22s-12 14-16 8 2-12 8-8M12 12c0 18 10 28 22 28s14-12 8-16-12 2-8 8"/><path d="M52 12c6 8 14 8 20 0M12 52c8 6 8 14 0 20M80 12l4-4 4 4-4 4zM12 80l-4 4 4 4 4-4z"/></symbol>
   </defs>
 </svg>
 
@@ -77,8 +81,8 @@
 <main>
   <!-- ===== Главный экран ===== -->
   <section class="hero" id="top">
-    <div class="hero__glow hero__glow--1"></div>
-    <div class="hero__glow hero__glow--2"></div>
+    <svg class="orn orn--side orn--l" aria-hidden="true"><use href="#o-horns"/></svg>
+    <svg class="orn orn--side orn--r" aria-hidden="true"><use href="#o-horns"/></svg>
     <div class="container hero__inner">
       <div class="hero__content">
         <p class="hero__addr reveal"><svg class="ico"><use href="#i-pin"/></svg><span data-addr>г. Алматы, мкр. Нуркент, 100, блок 8</span></p>
@@ -91,6 +95,7 @@
       </div>
 
       <div class="hero__media reveal">
+        <svg class="orn hero__shanyrak" viewBox="0 0 200 200" aria-hidden="true"><use href="#o-shanyrak"/></svg>
         <div class="hero__frame">
           <img src="https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1000&q=80" alt="Барбер за работой" loading="eager">
         </div>
@@ -124,7 +129,7 @@
   </section>
 
   <!-- ===== Преимущества ===== -->
-  <section class="section advantages" id="advantages">
+  <section class="section advantages band-top band-bottom" id="advantages">
     <div class="container">
       <h2 class="section__title reveal" data-i18n="adv.title">Преимущества</h2>
       <div class="adv">
@@ -139,6 +144,10 @@
 
   <!-- ===== Услуги ===== -->
   <section class="section services" id="services">
+    <svg class="orn orn--corner orn--tl" aria-hidden="true"><use href="#o-corner"/></svg>
+    <svg class="orn orn--corner orn--tr" aria-hidden="true"><use href="#o-corner"/></svg>
+    <svg class="orn orn--corner orn--bl" aria-hidden="true"><use href="#o-corner"/></svg>
+    <svg class="orn orn--corner orn--br" aria-hidden="true"><use href="#o-corner"/></svg>
     <div class="container">
       <h2 class="section__title reveal" data-i18n="services.title">Услуги</h2>
       <p class="section__subtitle reveal" data-i18n="services.subtitle"></p>
@@ -162,7 +171,8 @@
 
   <!-- ===== Онлайн-запись ===== -->
   <section class="section booking" id="booking">
-    <div class="booking__glow"></div>
+    <svg class="orn orn--side orn--l" aria-hidden="true"><use href="#o-horns"/></svg>
+    <svg class="orn orn--side orn--r" aria-hidden="true"><use href="#o-horns"/></svg>
     <div class="container">
       <h2 class="section__title reveal" data-i18n="booking.title">Онлайн-запись</h2>
       <p class="section__subtitle reveal" data-i18n="booking.subtitle"></p>
@@ -288,6 +298,8 @@
 
   <!-- ===== Отзывы из 2ГИС ===== -->
   <section class="section reviews" id="reviews">
+    <svg class="orn orn--corner orn--tl" aria-hidden="true"><use href="#o-corner"/></svg>
+    <svg class="orn orn--corner orn--tr" aria-hidden="true"><use href="#o-corner"/></svg>
     <div class="container">
       <h2 class="section__title reveal" data-i18n="reviews.title">Отзывы</h2>
       <div class="rev-top reveal">
