@@ -90,6 +90,8 @@ window.I18N = {
     "booking.errPhone": "Введите номер полностью",
     "booking.success": "Готово! Откроется WhatsApp с вашей заявкой — просто нажмите «Отправить».",
     "booking.submitSend": "Записаться",
+    "booking.doneTitle": "Вы записаны!",
+    "booking.again": "Записаться ещё",
     "booking.sending": "Отправляем…",
     "booking.successSaved": "Заявка принята! Мы свяжемся с вами, чтобы подтвердить запись.",
     "booking.errBusy": "Это время только что заняли — выберите, пожалуйста, другое.",
@@ -212,6 +214,8 @@ window.I18N = {
     "booking.errPhone": "Нөмірді толық енгізіңіз",
     "booking.success": "Дайын! WhatsApp өтінішіңізбен ашылады — тек «Жіберу» түймесін басыңыз.",
     "booking.submitSend": "Жазылу",
+    "booking.doneTitle": "Сіз жазылдыңыз!",
+    "booking.again": "Тағы жазылу",
     "booking.sending": "Жіберілуде…",
     "booking.successSaved": "Өтінішіңіз қабылданды! Жазылуды растау үшін сізбен хабарласамыз.",
     "booking.errBusy": "Бұл уақытты жаңа ғана біреу алды — басқа уақытты таңдаңыз.",
@@ -334,6 +338,8 @@ window.I18N = {
     "booking.errPhone": "Enter the full number",
     "booking.success": "Done! WhatsApp will open with your request — just tap “Send”.",
     "booking.submitSend": "Book now",
+    "booking.doneTitle": "You're booked!",
+    "booking.again": "Book again",
     "booking.sending": "Sending…",
     "booking.successSaved": "Request received! We will contact you to confirm your booking.",
     "booking.errBusy": "This time was just taken — please choose another one.",
@@ -406,5 +412,25 @@ window.LOCALES = { ru: "ru-RU", kz: "kk-KZ", en: "en-GB" };
     apply();
   }
 
-  window.i18n = { t, apply, setLang, get lang() { return current; }, get locale() { return window.LOCALES[current]; } };
+  // многие браузеры не знают казахские названия дат (пишут «M12», «Sat»), поэтому задаём их сами
+  const KZ_MONTHS = ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"];
+  const KZ_MONTHS_SHORT = ["қаң", "ақп", "нау", "сәу", "мам", "мау", "шіл", "там", "қыр", "қаз", "қар", "жел"];
+  const KZ_DAYS = ["жексенбі", "дүйсенбі", "сейсенбі", "сәрсенбі", "бейсенбі", "жұма", "сенбі"];
+  const KZ_DAYS_SHORT = ["жс", "дс", "сс", "ср", "бс", "жм", "сб"];
+
+  function formatDate(date, opts) {
+    if (current !== "kz") return new Intl.DateTimeFormat(window.LOCALES[current], opts).format(date);
+    const parts = [];
+    if (opts.year) parts.push(`${date.getFullYear()} ж.`);
+    if (opts.day) parts.push(date.getDate());
+    if (opts.month) parts.push((opts.month === "short" ? KZ_MONTHS_SHORT : KZ_MONTHS)[date.getMonth()]);
+    let out = parts.join(" ");
+    if (opts.weekday) {
+      const day = (opts.weekday === "short" ? KZ_DAYS_SHORT : KZ_DAYS)[date.getDay()];
+      out = out ? `${out}, ${day}` : day;
+    }
+    return out;
+  }
+
+  window.i18n = { t, apply, setLang, formatDate, get lang() { return current; }, get locale() { return window.LOCALES[current]; } };
 })();

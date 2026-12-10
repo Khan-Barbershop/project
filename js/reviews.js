@@ -29,7 +29,6 @@ window.KHAN_REVIEWS = [
   function render() {
     const box = document.getElementById("reviewsGrid");
     if (!box) return;
-    const fmt = new Intl.DateTimeFormat(window.i18n.locale, { day: "numeric", month: "long", year: "numeric" });
     const list = [...window.KHAN_REVIEWS].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
 
     box.innerHTML = list.map(r => {
@@ -41,7 +40,7 @@ window.KHAN_REVIEWS = [
           <span class="rev__ava">${esc(r.name.trim()[0].toUpperCase())}</span>
           <div class="rev__who">
             <b>${esc(r.name)}</b>
-            <span>${fmt.format(new Date(y, m - 1, d))}</span>
+            <span>${window.i18n.formatDate(new Date(y, m - 1, d), { day: "numeric", month: "long", year: "numeric" })}</span>
           </div>
         </header>
         <div class="rev__stars" aria-label="${r.rating}/5">${[1, 2, 3, 4, 5].map(i => star(i <= r.rating)).join("")}</div>

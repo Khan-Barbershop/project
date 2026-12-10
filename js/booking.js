@@ -14,7 +14,8 @@
     services: new Set(), date: null, time: null, step: 1,
     busy: null,        // { capacity, bookings: { "ГГГГ-ММ-ДД": [[start, end], ...] } }
     busyLoadedAt: 0,
-    sending: false
+    sending: false,
+    done: null         // данные принятой заявки, пока показано сообщение «Вы записаны»
   };
 
   const pad = n => String(n).padStart(2, "0");
@@ -104,9 +105,6 @@
 
   /* ---------- Шаг 2: даты ---------- */
   function renderDates() {
-    const loc = window.i18n.locale;
-    const wd = new Intl.DateTimeFormat(loc, { weekday: "short" });
-    const mo = new Intl.DateTimeFormat(loc, { month: "short" });
     const today = new Date(); today.setHours(0, 0, 0, 0);
     let html = "";
     for (let i = 0; i < C.daysAhead; i++) {
@@ -116,9 +114,9 @@
       if (empty && state.date === key) { state.date = null; state.time = null; }
       const tag = i === 0 ? t("booking.today") : i === 1 ? t("booking.tomorrow") : "";
       html += `<button type="button" class="date ${state.date === key ? "is-selected" : ""}" data-date="${key}" ${empty ? "disabled" : ""}>
-        <span class="date__wd">${wd.format(d).replace(".", "")}</span>
+        <span class="date__wd">${window.i18n.formatDate(d, { weekday: "short" }).replace(".", "")}</span>
         <span class="date__d">${d.getDate()}</span>
-        <span class="date__m">${mo.format(d).replace(".", "")}</span>
+        <span class="date__m">${window.i18n.formatDate(d, { month: "short" }).replace(".", "")}</span>
         <span class="date__tag">${tag}</span>
       </button>`;
     }
@@ -151,8 +149,8 @@
   }
 
   /* ---------- Итог ---------- */
-  function fmtDateLong(key, locale) {
-    return new Intl.DateTimeFormat(locale || window.i18n.locale, { weekday: "long", day: "numeric", month: "long" }).format(parseKey(key));
+  function fmtDateLong(key) {
+    return window.i18n.formatDate(parseKey(key), { weekday: "long", day: "numeric", month: "long" });
   }
   function renderSummary() {
     const sel = selected();
@@ -213,6 +211,53 @@
   function resetSuccess() {
     $("bkSuccess").hidden = true;
     $("bkSubmit").disabled = false;
+    if (state.done) startOver();
+  }
+
+  /* ---------- Сообщение «Вы записаны» на месте формы ---------- */
+  function renderDone() {
+    const d = state.done;
+    if (!d) return;
+    const rows = [
+      ["wa.services", d.services.map(id => t(`services.${id}.name`)).join(", ")],
+      ["wa.date", fmtDateLong(d.date)],
+      ["wa.time", d.time],
+      ["wa.total", fmtPrice(d.total)],
+      ["wa.name", d.name]
+    ];
+    $("doneList").replaceChildren(...rows.map(([label, value]) => {
+      const row = document.createElement("div");
+      const dt = document.createElement("dt");
+      const dd = document.createElement("dd");
+      dt.textContent = t(label);
+      dd.textContent = value; // textContent — имя вводит посетитель
+      row.append(dt, dd);
+      return row;
+    }));
+  }
+
+  function showDone(data) {
+    state.done = data;
+    renderDone();
+    const box = $("bkDone");
+    box.parentElement.classList.add("is-done");
+    box.hidden = false;
+    box.focus({ preventScroll: true });
+    box.parentElement.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function startOver() {
+    state.done = null;
+    $("bkDone").hidden = true;
+    $("bkDone").parentElement.classList.remove("is-done");
+    state.services.clear();
+    state.date = null;
+    state.time = null;
+    state.step = 1;
+    $("fComment").value = "";
+    showError("");
+    renderAll();
+    updateSteps();
   }
 
   /* ---------- Телефон: маска +7 (___) ___-__-__ ---------- */
@@ -297,9 +342,13 @@
       });
       const data = await res.json();
       if (data.ok) {
-        $("bkSuccess").textContent = t("booking.successSaved");
-        $("bkSuccess").hidden = false;
-        $("bkSubmit").disabled = true;
+        showDone({
+          services: selected().map(s => s.id),
+          date: payload.date,
+          time: payload.time,
+          total: payload.total,
+          name: payload.name
+        });
         loadBusy(true);
       } else if (data.error === "busy") {
         state.time = null;
@@ -338,8 +387,8 @@
     $("servicesGrid").addEventListener("click", e => {
       const btn = e.target.closest("[data-choose]");
       if (!btn) return;
+      resetSuccess(); // сначала сбрасываем прошлую заявку, потом добавляем услугу
       state.services.add(btn.dataset.choose);
-      resetSuccess();
       renderAll();
       state.step = 2;
       showError("");
@@ -390,13 +439,15 @@
     $("fName").addEventListener("input", e => e.target.classList.remove("is-invalid"));
     $("bkWaFallback").addEventListener("click", e => { e.currentTarget.href = whatsappUrl(); });
     $("bookingForm").addEventListener("submit", submit);
+    $("bkAgain").addEventListener("click", () => resetSuccess());
 
     document.addEventListener("langchange", () => {
       renderAll();
       renderSubmitButton();
       const key = $("bkError").dataset.key;
       if (key) showError(key);
-      if (!$("bkSuccess").hidden) $("bkSuccess").textContent = t(ENDPOINT ? "booking.successSaved" : "booking.success");
+      if (!$("bkSuccess").hidden) $("bkSuccess").textContent = t("booking.success");
+      renderDone();
     });
   }
 
